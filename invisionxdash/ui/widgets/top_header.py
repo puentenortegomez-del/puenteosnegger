@@ -26,10 +26,15 @@ class TopHeader(QWidget):
         brand = QVBoxLayout(); title = QLabel("INVISIONX"); title.setFont(QFont("Rajdhani", 22, QFont.Bold)); title.setStyleSheet(f"color: {TEXT};")
         sub = QLabel("invisionxdash • BUILD 100 (GENESIS)"); sub.setFont(QFont("Inter", 9)); sub.setStyleSheet(f"color: {MUTED};")
         brand.addWidget(title); brand.addWidget(sub); layout.addLayout(brand); layout.addStretch()
-        self.profile = QLabel("●  PlayerOne") ; self.profile.setStyleSheet(f"color: {TEXT}; font-size: 13px;")
-        layout.addWidget(self.profile); layout.addSpacing(16)
+        self.profile = QLabel("●  PERFIL LOCAL"); self.profile.setStyleSheet(f"color: {TEXT}; font-size: 13px;"); layout.addWidget(self.profile); layout.addSpacing(16)
         self.clock = QLabel(); self.clock.setStyleSheet(f"color: {TEXT}; font-size: 14px;"); layout.addWidget(self.clock)
+        self.battery = None
         timer = QTimer(self); timer.timeout.connect(self.update_clock); timer.start(1000); self.update_clock()
 
+    def set_battery(self, battery: int) -> None:
+        self.battery = max(0, min(100, battery))
+        self.update_clock()
+
     def update_clock(self) -> None:
-        self.clock.setText(datetime.now().strftime("%H:%M") + "  ◉  88%")
+        battery_text = f"  ◉  {self.battery}%" if self.battery is not None else ""
+        self.clock.setText(datetime.now().strftime("%H:%M") + battery_text)

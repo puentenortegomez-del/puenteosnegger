@@ -67,6 +67,10 @@ class ProtonView(QWidget):
 
         self.rows: list[ProtonRow] = []
         self.selected_row = 0
+        if not games:
+            empty = QLabel("NO HAY JUEGOS PARA CONFIGURAR")
+            empty.setStyleSheet(f"color: {MUTED}; font-size: 16px;")
+            layout.addWidget(empty)
         for game in games[:14]:
             row = ProtonRow(game)
             layout.addWidget(row)

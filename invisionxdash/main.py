@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, Q
 from invisionxdash.core.input_manager import InputManager, FocusManager
 from invisionxdash.core.audio_engine import SoundEngine
 from invisionxdash.core.toast_manager import ToastManager
-from invisionxdash.data.demo_data import demo_games, available_builds, simulated_sensors
+from invisionxdash.data.demo_data import available_builds
 from invisionxdash.services.steam_scanner import SteamScanner
 from invisionxdash.services.heroic_service import HeroicService
 from invisionxdash.services.sensor_reader import SensorReader
@@ -64,8 +64,6 @@ class InvisionXMainWindow(QMainWindow):
         load_fonts()
 
         self.games = SteamScanner().scan()
-        if not self.games:
-            self.games = demo_games(54)
         heroic = HeroicService().scan()
         if heroic:
             self.games.extend(heroic)
@@ -75,7 +73,7 @@ class InvisionXMainWindow(QMainWindow):
         self.header = TopHeader(); root.addWidget(self.header)
 
         middle = QHBoxLayout(); middle.setContentsMargins(0, 0, 0, 0); middle.setSpacing(0)
-        self.rail = LeftRail(); middle.addWidget(self.rail)
+        self.rail = LeftRail(); self.rail.set_game_count(len(self.games)); middle.addWidget(self.rail)
         self.stack = QStackedWidget(); middle.addWidget(self.stack, 1)
         self.home = HomeView(self.games)
         self.library = LibraryView(self.games)
@@ -101,8 +99,6 @@ class InvisionXMainWindow(QMainWindow):
 
         self.sensor_reader = SensorReader(); self.sensor_reader.telemetry.connect(self.update_telemetry); self.sensor_reader.start()
         self.update_service = UpdateService()
-
-        self.render_demo_timer = QTimer(self); self.render_demo_timer.setInterval(1500); self.render_demo_timer.timeout.connect(self.demo_tick); self.render_demo_timer.start()
 
     def change_view(self, index: int) -> None:
         if index == self.stack.currentIndex():
@@ -229,12 +225,24 @@ class InvisionXMainWindow(QMainWindow):
         self.system.progress.setRange(0, 100); self.system.progress.setValue(100)
 
     def update_telemetry(self, data: dict) -> None:
-        self.telemetry.perf_module.title_label.setText(f"60 FPS • {data['gpu_temp']}°C • FSR")
-        self.telemetry.perf_module.subtitle_label.setText(f"GPU: {data['gpu_usage']}% • CPU: {data['cpu_usage']}%")
+        cpu_temp = data.get("cpu_temp")
+        gpu_temp = data.get("gpu_temp")
+        cpu_usage = data.get("cpu_usage")
+        gpu_usage = data.get("gpu_usage")
 
-    def demo_tick(self) -> None:
-        data = simulated_sensors()
-        self.update_telemetry(data)
+        temperature = f"{gpu_temp}°C" if gpu_temp is not None else (f"{cpu_temp}°C" if cpu_temp is not None else "SENSOR --")
+        self.telemetry.perf_module.title_label.setText(f"FPS -- • {temperature} • FSR")
+
+        parts: list[str] = []
+        if gpu_usage is not None:
+            parts.append(f"GPU: {gpu_usage}%")
+        if cpu_usage is not None:
+            parts.append(f"CPU: {cpu_usage}%")
+        self.telemetry.perf_module.subtitle_label.setText(" • ".join(parts) if parts else "Gamescope • Datos disponibles del sistema")
+
+        battery = data.get("battery")
+        if battery is not None:
+            self.header.set_battery(int(battery))
 
     def closeEvent(self, event) -> None:
         self.input.shutdown()

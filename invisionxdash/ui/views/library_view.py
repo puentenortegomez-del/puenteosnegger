@@ -50,7 +50,7 @@ class LibraryView(QWidget):
         super().__init__(); self.games = games; self.filter_index = 0; self.card_index = 0
         layout = QVBoxLayout(self); layout.setContentsMargins(24, 12, 24, 12)
         filters = QHBoxLayout()
-        names = ["TODOS (54)", "INSTALADOS", "STEAM", "HEROIC", "EMULADORES", "FAVORITOS"]
+        names = [f"TODOS ({len(games)})", "INSTALADOS", "STEAM", "HEROIC", "EMULADORES", "FAVORITOS"]
         self.filter_buttons: list[BeveledButton] = []
         for name in names:
             button = BeveledButton(name); button.setFixedSize(150, 38); filters.addWidget(button); self.filter_buttons.append(button)
@@ -61,6 +61,12 @@ class LibraryView(QWidget):
         for i, game in enumerate(games):
             card = LibraryCard(game, i); card.clicked.connect(lambda g=game: self.game_selected.emit(g))
             self.cards.append(card); self.grid.addWidget(card, i // 5, i % 5)
+        if not games:
+            empty = QLabel("NO HAY JUEGOS DETECTADOS")
+            empty.setAlignment(Qt.AlignCenter)
+            empty.setStyleSheet(f"color: {MUTED}; font-size: 17px; letter-spacing: 2px;")
+            empty.setMinimumHeight(260)
+            self.grid.addWidget(empty, 0, 0, 1, 5)
         scroll.setWidget(container); layout.addWidget(scroll)
 
     def open_search(self) -> None:

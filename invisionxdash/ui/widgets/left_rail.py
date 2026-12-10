@@ -34,7 +34,7 @@ class LeftRail(QWidget):
         super().__init__(); self.setFixedWidth(270)
         layout = QVBoxLayout(self); layout.setContentsMargins(0, 35, 20, 20); layout.setSpacing(8)
         self.tabs: list[BeveledTab] = []
-        specs = [("INICIO", ""), ("BIBLIOTECA", "54 JUEGOS"), ("PROTON", ""), ("EMULADORES", ""), ("SISTEMA", "")]
+        specs = [("INICIO", ""), ("BIBLIOTECA", "0 JUEGOS"), ("PROTON", ""), ("EMULADORES", ""), ("SISTEMA", "")]
         for i, (title, sub) in enumerate(specs):
             tab = BeveledTab(i, title, sub); tab.clicked.connect(self.set_active); layout.addWidget(tab); self.tabs.append(tab)
         layout.addStretch(); self.set_active(0)
@@ -42,3 +42,8 @@ class LeftRail(QWidget):
     def set_active(self, index: int) -> None:
         for i, tab in enumerate(self.tabs): tab.active = i == index; tab.update()
         self.tab_changed.emit(index)
+
+    def set_game_count(self, count: int) -> None:
+        if len(self.tabs) > 1:
+            self.tabs[1].subtitle = f"{count} JUEGO{'S' if count != 1 else ''}"
+            self.tabs[1].update()

@@ -25,7 +25,7 @@ class SystemView(QWidget):
         left = QVBoxLayout(); right = QVBoxLayout()
         for label, values in [("Resolución", ["1080p", "1440p", "4K"]), ("Frecuencia", ["60 Hz", "120 Hz"]), ("Escalado", ["FSR Calidad", "FSR Rendimiento", "NIS", "Entero"]), ("Nitidez", ["Baja", "Media", "Alta"] )]:
             row = QHBoxLayout(); row.addWidget(QLabel(label)); combo = QComboBox(); combo.addItems(values); row.addWidget(combo); left.addLayout(row)
-        left.addWidget(QLabel("Almacenamiento: Juegos 54 GB • Emuladores 8 GB • Sistema 12 GB"))
+        left.addWidget(QLabel("Almacenamiento: esperando detección del sistema"))
         right.addWidget(QLabel("Red: Ethernet conectada")); right.addWidget(QLabel("Bluetooth: Mandos visibles para emparejar")); right.addWidget(QLabel("Audio: HDMI/DP activo"))
         grid.addLayout(left, 1); grid.addLayout(right, 1); layout.addLayout(grid); layout.addStretch()
         self.check.clicked.connect(lambda: self.update_requested.emit()) if hasattr(self.check, "clicked") else None

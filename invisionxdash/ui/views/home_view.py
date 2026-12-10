@@ -1,6 +1,6 @@
 """Home view with 2.5D carousel and game detail HUD."""
 
-from PySide6.QtCore import Signal, QPropertyAnimation, QEasingCurve, QPoint
+from PySide6.QtCore import Signal, QPropertyAnimation, QEasingCurve, QPoint, Qt
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel
 
 from invisionxdash.data.models import Game
@@ -28,7 +28,14 @@ class HomeView(QWidget):
         layout.addLayout(footer)
         self.play.clicked.connect(self.launch) if hasattr(self.play, "clicked") else None
         self.carousel.selection_changed.connect(self.selection_changed)
-        self.selection_changed(games[0])
+        if games:
+            self.selection_changed(games[0])
+        else:
+            self.empty_label = QLabel("NO HAY JUEGOS INSTALADOS")
+            self.empty_label.setAlignment(Qt.AlignCenter)
+            self.empty_label.setStyleSheet(f"color: {MUTED}; font-size: 18px; letter-spacing: 2px;")
+            layout.insertWidget(0, self.empty_label)
+            self.play.setText("INSTALAR JUEGOS")
 
     def selection_changed(self, game: Game) -> None:
         won, total = game.achievements
@@ -51,10 +58,14 @@ class HomeView(QWidget):
         animation.start()
 
     def launch(self) -> None:
+        if not self.carousel.games:
+            return
         self.launched.emit(self.carousel.games[self.carousel.index])
 
     def navigate_left(self) -> None:
-        self.carousel.navigate_left()
+        if self.carousel.games:
+            self.carousel.navigate_left()
 
     def navigate_right(self) -> None:
-        self.carousel.navigate_right()
+        if self.carousel.games:
+            self.carousel.navigate_right()

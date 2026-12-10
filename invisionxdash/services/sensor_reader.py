@@ -35,6 +35,6 @@ class SensorReader(QObject):
                 break
             except (OSError, ValueError):
                 pass
-        cpu_temp = temperatures[0] if temperatures else 52
-        gpu_temp = temperatures[-1] if len(temperatures) > 1 else cpu_temp
-        self.telemetry.emit({"cpu_temp": cpu_temp, "gpu_temp": gpu_temp, "cpu_usage": 38, "gpu_usage": 42, "battery": battery or 88})
+        cpu_temp = temperatures[0] if temperatures else None
+        gpu_temp = temperatures[-1] if len(temperatures) > 1 else None
+        self.telemetry.emit({"cpu_temp": cpu_temp, "gpu_temp": gpu_temp, "cpu_usage": None, "gpu_usage": None, "battery": battery})

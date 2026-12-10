@@ -39,6 +39,8 @@ class Carousel2D(QWidget):
         self.update()
 
     def get_cover(self, index: int) -> QPixmap:
+        if not self.games:
+            return QPixmap()
         index %= len(self.games)
         if index not in self.covers:
             game = self.games[index]
@@ -85,6 +87,10 @@ class Carousel2D(QWidget):
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
+        if not self.games:
+            painter.fillRect(self.rect(), QColor("#080B0E"))
+            painter.end()
+            return
         painter.setRenderHint(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
         w, h = self.width(), self.height()
         cover_h = min(int(h * 0.82), 390)
