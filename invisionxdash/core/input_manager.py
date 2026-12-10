@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QThread, QTimer, Signal, Qt
+from PySide6.QtCore import QObject, QThread, QTimer, Signal, Qt, QEvent
 from PySide6.QtGui import QKeyEvent
 
 try:
@@ -20,6 +20,7 @@ class EvdevReader(QThread):
     def __init__(self) -> None:
         super().__init__()
         self.running = True
+        self._pressed_absolute: set[str] = set()
 
     def run(self) -> None:
         try:
@@ -51,6 +52,22 @@ class EvdevReader(QThread):
                                 self.action.emit(action)
                             elif event.value == 0:
                                 self.released.emit(action)
+                        if event.type == ecodes.EV_ABS:
+                            if event.code == ecodes.ABS_HAT0X:
+                                possible = {"navigate_left", "navigate_right"}
+                            elif event.code == ecodes.ABS_HAT0Y:
+                                possible = {"navigate_up", "navigate_down"}
+                            else:
+                                continue
+                            if event.value == 0:
+                                for released_action in possible & self._pressed_absolute:
+                                    self.released.emit(released_action)
+                                    self._pressed_absolute.discard(released_action)
+                            else:
+                                action = ("navigate_left" if event.value < 0 else "navigate_right") if event.code == ecodes.ABS_HAT0X else ("navigate_up" if event.value < 0 else "navigate_down")
+                                self._pressed_absolute.add(action)
+                                self.action.emit(action)
+                            continue
         except Exception:
             return
 
@@ -199,6 +216,38 @@ class InputManager(QObject):
         self.evdev.stop()
         if self.evdev.isRunning():
             self.evdev.wait(500)
+
+    def install(self, application: QObject) -> None:
+        application.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: object) -> bool:
+        if event.type() == QEvent.KeyPress:
+            if isinstance(event, QKeyEvent):
+                if event.isAutoRepeat():
+                    return True
+                if self.handle_key(event):
+                    return True
+        elif event.type() == QEvent.KeyRelease:
+            if isinstance(event, QKeyEvent):
+                action = self.action_for_key(event)
+                if action:
+                    self.stop_repeat(action)
+        return super().eventFilter(watched, event)
+
+    def action_for_key(self, event: QKeyEvent) -> str | None:
+        mapping = {
+            Qt.Key_Left: "navigate_left", Qt.Key_A: "navigate_left",
+            Qt.Key_Right: "navigate_right", Qt.Key_D: "navigate_right",
+            Qt.Key_Up: "navigate_up", Qt.Key_W: "navigate_up",
+            Qt.Key_Down: "navigate_down", Qt.Key_S: "navigate_down",
+            Qt.Key_Tab: "tabs_right", Qt.Key_Q: "tabs_left", Qt.Key_E: "tabs_right",
+            Qt.Key_BracketLeft: "tabs_left", Qt.Key_BracketRight: "tabs_right",
+            Qt.Key_PageUp: "tabs_left", Qt.Key_PageDown: "tabs_right",
+        }
+        action = mapping.get(event.key())
+        if event.key() == Qt.Key_Tab and event.modifiers() & Qt.ShiftModifier:
+            action = "tabs_left"
+        return action
 
 
 class FocusManager:

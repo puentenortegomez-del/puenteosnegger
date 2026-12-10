@@ -175,6 +175,8 @@ class InvisionXMainWindow(QMainWindow):
                     card = self.library.cards[self.library.card_index]
                     self.library.game_selected.emit(card.game)
                 self.sound.play("confirm")
+            elif current is self.proton:
+                self.proton.confirm()
             elif current is self.emulator:
                 self.emulator.select_system(self.emulator.system_index)
             else:
@@ -248,6 +250,7 @@ def run() -> int:
     boot = BootScreen()
     boot.finished = window.showFullScreen
     boot.start()
+    window.input.install(app)
     return app.exec()
 
 
